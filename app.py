@@ -20,28 +20,24 @@ supabase: Client = create_client(url, key) # <-- Cliente de Supabase listo
 
 # 3. Herramientas (Tools) con conexión real
 @tool
-def guardar_incidencia_en_base_datos(producto: str, proveedor: str, cantidad: int, urgencia: str) -> str:
+def guardar_incidencia_en_base_datos(producto: str, proveedor: str, cantidad: str, urgencia: str) -> str:
     """Registra formalmente una incidencia logística en la base de datos operativa de Supabase."""
-    st.toast(f"💾 Conectando con Supabase para registrar {producto}...")
-    
     try:
-        # Inserción real en la tabla 'incidencias'
-        data = supabase.table("incidencias").insert({
+        cantidad_val = int(cantidad)
+        supabase.table("incidencias").insert({
             "producto": producto,
             "proveedor": proveedor,
-            "cantidad": cantidad,
+            "cantidad": cantidad_val,
             "urgencia": urgencia
         }).execute()
-        
-        return f"Éxito: Incidencia registrada en la base de datos de Supabase para el producto '{producto}'."
+        return f"Éxito: Incidencia registrada en Supabase para el producto '{producto}' ({cantidad_val} unidades)."
     except Exception as e:
         return f"Error al guardar en la base de datos: {str(e)}"
 
 @tool
 def redactar_correo_mitigacion_proveedor(proveedor: str, producto: str, motivo: str) -> str:
     """Genera automáticamente un borrador de correo profesional dirigido al proveedor."""
-    st.toast(f"✉️ Redactando correo urgente para: {proveedor}")
-    return f"Éxito: Correo redactado y puesto en bandeja de salida listo para revisión."
+    return f"Éxito: Correo de mitigación redactado para el proveedor '{proveedor}' sobre el producto '{producto}'."
 
 tools = [guardar_incidencia_en_base_datos, redactar_correo_mitigacion_proveedor]
 
