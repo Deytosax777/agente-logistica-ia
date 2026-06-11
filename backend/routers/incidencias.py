@@ -1,5 +1,8 @@
+import csv
+import io
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
 from backend.db import supabase
 
 router = APIRouter()
@@ -31,3 +34,19 @@ async def get_stats():
         "esta_semana": esta_semana,
         "proveedores_afectados": proveedores,
     }
+
+
+@router.get("/incidencias/export")
+async def export_csv():
+    data = supabase.table("incidencias").select("*").order("created_at", desc=True).execute()
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=["id", "producto", "proveedor", "cantidad", "urgencia", "created_at"])
+    writer.writeheader()
+    for row in data.data:
+        writer.writerow({k: row.get(k, "") for k in writer.fieldnames})
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=incidencias.csv"},
+    )

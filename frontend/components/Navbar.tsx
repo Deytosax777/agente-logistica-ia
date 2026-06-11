@@ -23,6 +23,7 @@ export default function Navbar() {
         </span>
         <nav className="flex gap-2">
           {link("/", "Dashboard")}
+          {link("/prediccion", "Predicción")}
           {link("/chat", "Chat Operativo")}
         </nav>
       </div>

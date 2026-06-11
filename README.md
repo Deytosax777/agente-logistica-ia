@@ -1,6 +1,6 @@
-# 📦 Agente de Operaciones y Logística con IA
+# Agente de Operaciones y Logística con IA
 
-Agente inteligente que analiza reportes de almacén en lenguaje natural y ejecuta acciones de forma autónoma: registra incidencias en base de datos y redacta correos de mitigación al proveedor. Construido con **LangGraph** (patrón ReAct), **Groq** (LLM), **Supabase** y **Streamlit**.
+Sistema multi-agente inteligente para la gestión autónoma de incidencias logísticas. Analiza reportes de almacén en lenguaje natural, registra faltantes en base de datos, redacta correos al proveedor y predice productos en riesgo — todo desde una interfaz web moderna.
 
 ---
 
@@ -8,111 +8,131 @@ Agente inteligente que analiza reportes de almacén en lenguaje natural y ejecut
 
 - [Demo](#demo)
 - [Características](#características)
-- [Arquitectura del Agente](#arquitectura-del-agente)
-- [Tecnologías](#tecnologías)
+- [Arquitectura](#arquitectura)
+- [Stack Tecnológico](#stack-tecnológico)
 - [Instalación](#instalación)
 - [Configuración](#configuración)
-- [Uso](#uso)
+- [Ejecución](#ejecución)
 - [Estructura del Proyecto](#estructura-del-proyecto)
+- [API Reference](#api-reference)
 - [Base de Datos](#base-de-datos)
 
 ---
 
 ## Demo
 
-El agente recibe un reporte como este:
+El supervisor recibe un reporte en lenguaje natural:
 
-> *"El supervisor de almacén reporta que solo llegaron 50 pantallas LED de TechPerú SAC. Se esperaban 200 unidades. Faltan 150 unidades. Situación crítica — paraliza la línea de ensamblaje."*
+> *"Solo llegaron 50 pantallas LED de TechPerú SAC. Se esperaban 200 unidades. Situación crítica — paraliza la línea de ensamblaje."*
 
-Y de forma autónoma:
-1. Identifica que hay una incidencia
-2. Guarda el registro en Supabase
-3. Redacta un correo profesional al proveedor
-4. Reporta al usuario qué acciones tomó
+Y de forma autónoma, en segundos:
+
+1. **Auditoría** — Clasifica nivel de alerta (CRÍTICO / ALTO / MEDIO / BAJO)
+2. **Inventario** — Registra la incidencia en Supabase con todos los parámetros extraídos
+3. **Compras** — Redacta el correo profesional de mitigación al proveedor
+4. **Respuesta ejecutiva** — Sintetiza las acciones tomadas para el operario
 
 ---
 
 ## Características
 
-- **Análisis autónomo** de reportes de almacén en texto libre
-- **Registro automático** de incidencias en base de datos (Supabase)
-- **Redacción automática** de correos de mitigación al proveedor
-- **Interfaz web** conversacional con Streamlit
-- **Script CLI** para pruebas rápidas sin interfaz
-- **Memoria de sesión** — el historial del chat se mantiene durante la sesión
+- **Supervisor multi-agente** con LangGraph ReAct — orquesta 5 agentes especializados
+- **Streaming en tiempo real** — respuestas token a token vía SSE (Server-Sent Events)
+- **Memoria de conversación** — contexto persistente por sesión con `MemorySaver`
+- **Predicción de riesgos** — análisis de tendencias históricas para identificar productos en riesgo
+- **Dashboard con gráficos** — visualización de incidencias por proveedor, urgencia y volumen
+- **Filtro y búsqueda** — tabla de incidencias con búsqueda en tiempo real y filtros por urgencia
+- **Exportación CSV** — descarga del historial completo con un clic
+- **API REST documentada** — FastAPI con Swagger UI en `/docs`
 
 ---
 
-## Arquitectura del Agente
+## Arquitectura
 
-El agente utiliza el patrón **ReAct** (Reasoning + Acting) implementado con `create_react_agent` de LangGraph.
-
-### Flujo de ejecución
+### Sistema Multi-Agente
 
 ```
-Reporte del usuario
-        │
-        ▼
-┌───────────────────┐
-│   Nodo Agente     │  ← LLM razona y decide qué herramientas usar
-│  (Llama 3.3 70B)  │
-└────────┬──────────┘
-         │ ¿Hay tool_calls?
-    ┌────┴────┐
-    │   SÍ   │
-    ▼         ▼
-┌──────────────────────────┐  ┌──────────────────────────────────┐
-│ guardar_incidencia_en_   │  │ redactar_correo_mitigacion_      │
-│ base_de_datos            │  │ proveedor                        │
-│ → INSERT en Supabase     │  │ → Genera borrador de correo      │
-└──────────┬───────────────┘  └────────────────┬─────────────────┘
-           └──────────┬────────────────────────┘
-                      │ Resultados devueltos al LLM
-                      ▼
-             ┌────────────────┐
-             │   Nodo Agente  │  ← LLM genera respuesta final
-             └───────┬────────┘
-                     │ ¿Más herramientas?  NO
-                     ▼
-             Respuesta al usuario
+                    ┌──────────────────────────────────┐
+                    │         SUPERVISOR (ReAct)        │
+                    │       LangGraph + Llama 3.3 70B   │
+                    └──────────┬───────────────────────┘
+                               │ decide qué agentes usar
+          ┌────────────────────┼────────────────────────┐
+          ▼                    ▼                        ▼
+┌─────────────────┐  ┌─────────────────┐  ┌─────────────────────┐
+│ Agente Auditoría│  │ Agente Inventario│  │  Agente Compras     │
+│ Clasifica nivel │  │ INSERT Supabase  │  │  Redacta correo     │
+│ de alerta       │  │ incidencias      │  │  proveedor          │
+└─────────────────┘  └─────────────────┘  └─────────────────────┘
+          ▼                    ▼                        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Agente Reportes                   Agente Predicción             │
+│ Consulta historial Supabase       Analiza tendencias + LLM      │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-### Estado del grafo
+### Flujo de Streaming SSE
 
-LangGraph administra un estado con una lista de mensajes que crece en cada ciclo:
+```
+Frontend (Next.js)
+       │ POST /api/chat/stream
+       ▼
+FastAPI StreamingResponse
+       │ asyncio.Queue bridges sync → async
+       ▼
+supervisor.stream() [thread pool]
+       │ stream_mode="messages"
+       ▼
+LangGraph AIMessageChunk tokens
+       │ data: "token"\n\n
+       ▼
+Frontend Reader → append token → blinking cursor
+```
 
-| Tipo de mensaje | Contenido |
-|----------------|-----------|
-| `SystemMessage` | Instrucciones del rol y comportamiento del agente |
-| `HumanMessage` | Reporte del almacén enviado por el usuario |
-| `AIMessage` | Razonamiento y decisiones del LLM (puede incluir `tool_calls`) |
-| `ToolMessage` | Resultado devuelto por cada herramienta ejecutada |
+### Herramientas del Supervisor
 
-El ciclo Agente → Herramientas → Agente se repite hasta que el LLM decide que no necesita más herramientas, momento en que emite la respuesta final (`messages[-1].content`).
-
-### Herramientas disponibles
-
-| Herramienta | Parámetros | Acción |
-|-------------|-----------|--------|
-| `guardar_incidencia_en_base_datos` | `producto`, `proveedor`, `cantidad`, `urgencia` | INSERT en tabla `incidencias` de Supabase |
-| `redactar_correo_mitigacion_proveedor` | `proveedor`, `producto`, `motivo` | Genera borrador de correo profesional |
+| Agente | Herramienta interna | Acción |
+|--------|-------------------|--------|
+| Auditoría | `clasificar_nivel_alerta` | Calcula porcentaje faltante y nivel de criticidad |
+| Inventario | `guardar_incidencia_en_base_datos` | INSERT en Supabase con extracción LLM de parámetros |
+| Compras | `redactar_correo_mitigacion_proveedor` | Genera borrador de correo profesional |
+| Reportes | `consultar_incidencias_recientes` | SELECT últimas 20 incidencias formateadas |
+| Predicción | `analizar_tendencias_inventario` + LLM | Identifica productos en riesgo con análisis estadístico |
 
 ---
 
-## Tecnologías
+## Stack Tecnológico
 
-| Tecnología | Rol |
-|-----------|-----|
-| [LangGraph](https://langchain-ai.github.io/langgraph/) | Orquestación del agente (ReAct) |
-| [LangChain](https://python.langchain.com/) | Abstracción de herramientas y mensajes |
-| [Groq](https://groq.com/) | Proveedor de LLM (Llama 3.3 70B) |
-| [Supabase](https://supabase.com/) | Base de datos PostgreSQL en la nube |
-| [Streamlit](https://streamlit.io/) | Interfaz web del chat |
-| Python 3.10+ | Lenguaje base |
+### Backend
+
+| Tecnología | Versión | Rol |
+|-----------|---------|-----|
+| [FastAPI](https://fastapi.tiangolo.com/) | 0.111+ | API REST + SSE streaming |
+| [LangGraph](https://langchain-ai.github.io/langgraph/) | 0.2+ | Orquestación multi-agente ReAct |
+| [LangChain](https://python.langchain.com/) | 0.2+ | Abstracción de herramientas y mensajes |
+| [Groq](https://groq.com/) | — | LLM Llama 3.3 70B Versatile (temperatura 0) |
+| [Supabase](https://supabase.com/) | — | Base de datos PostgreSQL en la nube |
+| Python | 3.10+ | Lenguaje base |
+
+### Frontend
+
+| Tecnología | Versión | Rol |
+|-----------|---------|-----|
+| [Next.js](https://nextjs.org/) | 14 (App Router) | Framework React full-stack |
+| [Tailwind CSS](https://tailwindcss.com/) | 3+ | Estilos utility-first |
+| [Recharts](https://recharts.org/) | 2+ | Gráficos interactivos (Bar, Pie) |
+| TypeScript | 5+ | Tipado estático |
 
 ---
 
 ## Instalación
+
+### Requisitos previos
+
+- Python 3.10+
+- Node.js 18+
+- Cuenta en [Groq](https://console.groq.com) (gratis)
+- Cuenta en [Supabase](https://supabase.com) (gratis)
 
 ### 1. Clonar el repositorio
 
@@ -121,7 +141,7 @@ git clone <url-del-repositorio>
 cd entrevista_agente
 ```
 
-### 2. Crear y activar entorno virtual
+### 2. Backend — entorno virtual Python
 
 ```bash
 # Windows
@@ -131,21 +151,24 @@ venv\Scripts\activate
 # macOS / Linux
 python -m venv venv
 source venv/bin/activate
+
+pip install -r requirements.txt
 ```
 
-### 3. Instalar dependencias
+### 3. Frontend — dependencias Node
 
 ```bash
-pip install -r requirements.txt
+cd frontend
+npm install
 ```
 
 ---
 
 ## Configuración
 
-### Variables de entorno
+### Variables de entorno — Backend
 
-Crea un archivo `.env` en la raíz del proyecto con las siguientes variables:
+Crea un archivo `.env` en la raíz del proyecto:
 
 ```env
 GROQ_API_KEY=tu_groq_api_key
@@ -153,17 +176,25 @@ SUPABASE_URL=https://tu-proyecto.supabase.co
 SUPABASE_KEY=tu_supabase_anon_key
 ```
 
-| Variable | Cómo obtenerla |
-|---------|---------------|
-| `GROQ_API_KEY` | Regístrate en [console.groq.com](https://console.groq.com) |
-| `SUPABASE_URL` | Panel de Supabase → Project Settings → API |
-| `SUPABASE_KEY` | Panel de Supabase → Project Settings → API → `anon public` |
+| Variable | Dónde obtenerla |
+|---------|----------------|
+| `GROQ_API_KEY` | [console.groq.com](https://console.groq.com) → API Keys |
+| `SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
+| `SUPABASE_KEY` | Supabase → Project Settings → API → `anon public` |
+
+### Variables de entorno — Frontend
+
+Crea `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
 
 ---
 
 ## Base de Datos
 
-Crea la tabla `incidencias` en tu proyecto de Supabase antes de ejecutar la aplicación. Ve al **SQL Editor** y ejecuta:
+Ejecuta este SQL en el **SQL Editor** de Supabase antes de iniciar la aplicación:
 
 ```sql
 CREATE TABLE incidencias (
@@ -178,29 +209,34 @@ CREATE TABLE incidencias (
 
 ---
 
-## Uso
+## Ejecución
 
-### Interfaz web (Streamlit)
+### Opción A — Terminales separadas
 
+**Terminal 1 — Backend:**
 ```bash
-streamlit run app.py
+# Desde la raíz del proyecto, con venv activado
+uvicorn backend.main:app --reload
+# http://localhost:8000
+# Swagger UI: http://localhost:8000/docs
 ```
 
-Abre tu navegador en `http://localhost:8501` y escribe un reporte de almacén en el chat.
-
-**Ejemplo de reporte:**
-```
-Solo llegaron 30 cajas de tornillos M8 de MetalPro SA.
-Se esperaban 200. Urgencia alta — frena producción.
-```
-
-### Script CLI (prueba rápida)
-
+**Terminal 2 — Frontend:**
 ```bash
-python agente_groq.py
+cd frontend
+npm run dev
+# http://localhost:3000
 ```
 
-Ejecuta el agente con un reporte de ejemplo predefinido e imprime la respuesta en consola.
+### Opción B — PowerShell (Windows)
+
+```powershell
+# Backend
+Start-Process powershell -ArgumentList '-NoExit', '-Command', 'cd "RUTA\entrevista_agente"; venv\Scripts\Activate.ps1; uvicorn backend.main:app --reload'
+
+# Frontend
+Start-Process powershell -ArgumentList '-NoExit', '-Command', 'cd "RUTA\entrevista_agente\frontend"; npm run dev'
+```
 
 ---
 
@@ -208,9 +244,72 @@ Ejecuta el agente con un reporte de ejemplo predefinido e imprime la respuesta e
 
 ```
 entrevista_agente/
-├── app.py               # Aplicación Streamlit con interfaz de chat
-├── agente_groq.py       # Script CLI para pruebas sin interfaz
-├── requirements.txt     # Dependencias Python
-├── .env                 # Variables de entorno (no subir a git)
+├── backend/
+│   ├── main.py                  # FastAPI app + CORS + routers
+│   ├── agents.py                # Supervisor ReAct + 5 sub-agentes
+│   ├── tools.py                 # Herramientas LangChain (Supabase, LLM)
+│   ├── db.py                    # Cliente Supabase
+│   └── routers/
+│       ├── chat.py              # POST /api/chat (respuesta completa)
+│       ├── stream.py            # POST /api/chat/stream (SSE)
+│       ├── incidencias.py       # GET /api/incidencias, GET /api/incidencias/export
+│       └── prediccion.py        # GET /api/prediccion
+├── frontend/
+│   ├── app/
+│   │   ├── layout.tsx           # Layout raíz (Navbar)
+│   │   ├── page.tsx             # Dashboard (tabla + gráficos + exportar)
+│   │   ├── chat/page.tsx        # Chat operativo con streaming
+│   │   └── prediccion/page.tsx  # Análisis predictivo de riesgos
+│   └── components/
+│       ├── ChatWindow.tsx        # Chat SSE con cursor animado y botón Stop
+│       ├── Charts.tsx            # Gráficos Recharts (Bar, Pie)
+│       ├── ExportButton.tsx      # Botón exportar CSV
+│       ├── IncidenciasTable.tsx  # Tabla con búsqueda y filtros
+│       └── Navbar.tsx            # Navegación principal
+├── requirements.txt
+├── .env                         # Variables de entorno (no subir a git)
 └── .gitignore
+```
+
+---
+
+## API Reference
+
+| Método | Endpoint | Descripción |
+|--------|---------|-------------|
+| `POST` | `/api/chat` | Envía mensaje al supervisor, devuelve respuesta completa |
+| `POST` | `/api/chat/stream` | Envía mensaje, responde con SSE token a token |
+| `GET` | `/api/incidencias` | Lista las últimas incidencias registradas |
+| `GET` | `/api/incidencias/export` | Descarga historial completo en CSV |
+| `GET` | `/api/prediccion` | Ejecuta análisis predictivo de riesgos |
+
+La documentación interactiva completa (Swagger UI) está disponible en `http://localhost:8000/docs`.
+
+---
+
+## Ejemplos de Uso
+
+### Registrar una incidencia
+
+Escribe en el chat operativo:
+
+```
+Solo llegaron 30 cajas de tornillos M8 de MetalPro SA.
+Se esperaban 200. Urgencia alta — frena producción.
+```
+
+El supervisor ejecutará los 3 agentes automáticamente y responderá con un resumen ejecutivo.
+
+### Consultar historial
+
+```
+Dame un resumen de las últimas incidencias registradas.
+```
+
+### Análisis predictivo
+
+Navega a `/prediccion` o pregunta en el chat:
+
+```
+¿Qué productos tienen mayor riesgo de faltante según el historial?
 ```

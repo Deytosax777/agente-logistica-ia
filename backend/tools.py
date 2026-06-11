@@ -49,6 +49,40 @@ def clasificar_nivel_alerta(porcentaje_faltante: str, impacto_produccion: str) -
 
 
 @tool
+def analizar_tendencias_inventario() -> str:
+    """Analiza el historial completo de incidencias para identificar patrones y productos en riesgo."""
+    try:
+        data = supabase.table("incidencias").select("*").order("created_at", desc=True).execute()
+        if not data.data:
+            return "No hay historial de incidencias para analizar."
+
+        from collections import defaultdict
+        frecuencia: dict = defaultdict(lambda: {"veces": 0, "total_cantidad": 0, "urgencias": []})
+
+        for r in data.data:
+            key = f"{r['producto']}|{r['proveedor']}"
+            frecuencia[key]["veces"] += 1
+            frecuencia[key]["total_cantidad"] += r.get("cantidad", 0)
+            frecuencia[key]["urgencias"].append(r.get("urgencia", "").upper())
+
+        lineas = []
+        for key, stats in sorted(frecuencia.items(), key=lambda x: x[1]["veces"], reverse=True):
+            producto, proveedor = key.split("|", 1)
+            criticas = sum(1 for u in stats["urgencias"] if "CRÍT" in u or "CRIT" in u)
+            lineas.append(
+                f"- Producto: {producto} | Proveedor: {proveedor} | "
+                f"Faltantes registrados: {stats['veces']} veces | "
+                f"Total unidades faltadas: {stats['total_cantidad']} | "
+                f"Incidencias críticas: {criticas}"
+            )
+
+        resumen = f"Historial de {len(data.data)} incidencias — {len(frecuencia)} combinaciones producto/proveedor únicas:\n"
+        return resumen + "\n".join(lineas)
+    except Exception as e:
+        return f"Error al analizar tendencias: {str(e)}"
+
+
+@tool
 def consultar_incidencias_recientes() -> str:
     """Consulta y resume las últimas 10 incidencias logísticas registradas en la base de datos."""
     try:

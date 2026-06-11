@@ -4,12 +4,14 @@ from langchain_core.tools import tool
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_groq import ChatGroq
 from langgraph.prebuilt import create_react_agent
+from langgraph.checkpoint.memory import MemorySaver
 
 from backend.tools import (
     guardar_incidencia_en_base_datos,
     redactar_correo_mitigacion_proveedor,
     clasificar_nivel_alerta,
     consultar_incidencias_recientes,
+    analizar_tendencias_inventario,
 )
 
 load_dotenv()
@@ -79,16 +81,32 @@ def ejecutar_agente_auditoria(reporte: str) -> str:
 @tool
 def ejecutar_agente_reportes(solicitud: str) -> str:
     """Consulta y resume las incidencias registradas. Úsalo cuando el usuario pida un reporte o resumen."""
-    return _llamar_agente(
-        system="Eres el Agente de Reportes. Consulta las incidencias recientes en la base de datos.",
-        reporte=solicitud,
-        herramienta=consultar_incidencias_recientes,
-    )
+    return consultar_incidencias_recientes.invoke({})
+
+
+@tool
+def ejecutar_agente_prediccion(solicitud: str) -> str:
+    """Predice productos en riesgo de faltante basándose en el historial. Úsalo cuando pidan predicciones o análisis de riesgo."""
+    tendencias = analizar_tendencias_inventario.invoke({})
+    response = llm.invoke([
+        SystemMessage(content=(
+            "Eres el Agente de Predicción Logística. Recibirás un historial de incidencias agrupado por producto y proveedor. "
+            "Tu tarea es:\n"
+            "1. Identificar los 3-5 productos con mayor riesgo de faltante futuro (los que más veces han fallado o tienen más críticas).\n"
+            "2. Para cada uno, estimar el nivel de riesgo (ALTO/MEDIO/BAJO) y justificarlo brevemente.\n"
+            "3. Recomendar una acción preventiva concreta (negociar stock de seguridad, buscar proveedor alternativo, etc.).\n"
+            "Responde de forma estructurada y ejecutiva, en español."
+        )),
+        HumanMessage(content=tendencias),
+    ])
+    return response.content
 
 
 # ---------------------------------------------------------------------------
 # Supervisor orquestador (único agente ReAct del sistema)
 # ---------------------------------------------------------------------------
+
+memory = MemorySaver()
 
 supervisor = create_react_agent(
     llm,
@@ -97,14 +115,17 @@ supervisor = create_react_agent(
         ejecutar_agente_compras,
         ejecutar_agente_auditoria,
         ejecutar_agente_reportes,
+        ejecutar_agente_prediccion,
     ],
+    checkpointer=memory,
     prompt=SystemMessage(content=(
         "Eres el Supervisor de Operaciones Logísticas. Coordinas un equipo de agentes especializados.\n\n"
         "Cuando recibas un reporte con faltantes de productos, ejecuta SIEMPRE estos tres agentes en orden:\n"
         "1. ejecutar_agente_auditoria — clasifica el nivel de alerta.\n"
         "2. ejecutar_agente_inventario — registra la incidencia en la base de datos.\n"
         "3. ejecutar_agente_compras — redacta el correo al proveedor.\n\n"
-        "Cuando el usuario pida un resumen o reporte, usa ejecutar_agente_reportes.\n\n"
+        "Cuando el usuario pida un resumen o reporte, usa ejecutar_agente_reportes.\n"
+        "Cuando el usuario pida predicciones, análisis de riesgo o tendencias futuras, usa ejecutar_agente_prediccion.\n\n"
         "Al final sintetiza todos los resultados en una respuesta ejecutiva clara y profesional."
     )),
 )

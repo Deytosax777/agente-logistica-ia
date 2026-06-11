@@ -1,5 +1,7 @@
 import StatsCard from "@/components/StatsCard";
 import IncidenciasTable from "@/components/IncidenciasTable";
+import Charts from "@/components/Charts";
+import ExportButton from "@/components/ExportButton";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -38,8 +40,13 @@ export default async function DashboardPage() {
         <StatsCard title="Proveedores Afectados" value={stats.proveedores_afectados} icon="🏭" color="border-yellow-500/40" />
       </div>
 
+      <Charts data={incidencias} />
+
       <div>
-        <h2 className="text-lg font-semibold text-white mb-4">Incidencias Recientes</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-white">Incidencias Recientes</h2>
+          <ExportButton />
+        </div>
         <IncidenciasTable data={incidencias} />
       </div>
     </div>

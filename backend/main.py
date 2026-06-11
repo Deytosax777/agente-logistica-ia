@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.routers import chat, incidencias
+from backend.routers import chat, incidencias, prediccion, stream
 
 app = FastAPI(
     title="Agente Logístico API",
@@ -17,6 +17,8 @@ app.add_middleware(
 
 app.include_router(chat.router, prefix="/api", tags=["Chat"])
 app.include_router(incidencias.router, prefix="/api", tags=["Incidencias"])
+app.include_router(prediccion.router, prefix="/api", tags=["Predicción"])
+app.include_router(stream.router, prefix="/api", tags=["Stream"])
 
 
 @app.get("/")
