@@ -1,33 +1,52 @@
 import ChatWindow from "@/components/ChatWindow";
 
+const AGENTES = [
+  { dot: "#A78BFA", nombre: "Auditoría",  desc: "Clasifica nivel de alerta" },
+  { dot: "#22D3EE", nombre: "Inventario", desc: "Registra en Supabase" },
+  { dot: "#4ADE80", nombre: "Compras",    desc: "Redacta correo al proveedor" },
+  { dot: "#FBBF24", nombre: "Reportes",   desc: "Consulta incidencias" },
+];
+
 export default function ChatPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Chat Operativo</h1>
-        <p className="text-gray-400 text-sm mt-1">
-          El Supervisor coordina 4 agentes: Auditoría, Inventario, Compras y Reportes.
-        </p>
+    <div style={{ display: "flex", flexDirection: "column", gap: "48px" }}>
+
+      {/* Header */}
+      <div className="anim-up">
+        <div className="pill-lime" style={{ marginBottom: "16px" }}>
+          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#C8FF00", display: "inline-block" }} />
+          Interfaz Conversacional
+        </div>
+        <h1 className="page-title">Chat Operativo</h1>
+        <p className="page-sub">El Supervisor coordina 4 agentes: Auditoría, Inventario, Compras y Reportes.</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        {[
-          { icon: "🔍", nombre: "Auditoría", desc: "Clasifica nivel de alerta" },
-          { icon: "🗄️", nombre: "Inventario", desc: "Registra en Supabase" },
-          { icon: "📧", nombre: "Compras", desc: "Redacta correo al proveedor" },
-          { icon: "📊", nombre: "Reportes", desc: "Consulta incidencias" },
-        ].map((a) => (
-          <div key={a.nombre} className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex gap-3 items-center">
-            <span className="text-2xl">{a.icon}</span>
+      {/* Agents */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px,1fr))", gap: "12px" }}>
+        {AGENTES.map((a, i) => (
+          <div
+            key={a.nombre}
+            className={`card anim-up d${i + 1}`}
+            style={{ padding: "20px", display: "flex", alignItems: "center", gap: "14px" }}
+          >
+            <div style={{
+              width: "10px", height: "10px", borderRadius: "50%",
+              background: a.dot, flexShrink: 0,
+              boxShadow: `0 0 10px ${a.dot}80`,
+            }} />
             <div>
-              <p className="text-sm font-semibold text-white">{a.nombre}</p>
-              <p className="text-xs text-gray-500">{a.desc}</p>
+              <p style={{ fontWeight: 800, fontSize: "15px", color: "#fff" }}>{a.nombre}</p>
+              <p style={{ fontSize: "12px", color: "#555", marginTop: "2px" }}>{a.desc}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <ChatWindow />
+      {/* Chat */}
+      <div className="anim-up d5">
+        <ChatWindow />
+      </div>
+
     </div>
   );
 }

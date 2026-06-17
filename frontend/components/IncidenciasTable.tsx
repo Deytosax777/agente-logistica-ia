@@ -10,58 +10,65 @@ interface Incidencia {
   created_at: string;
 }
 
-const urgenciaBadge = (urgencia: string) => {
+function urgenciaStyle(urgencia: string): React.CSSProperties {
   const u = urgencia.toUpperCase();
-  if (u.includes("CRÍT") || u.includes("CRIT")) return "bg-red-500/20 text-red-400 border-red-500/30";
-  if (u.includes("ALTO") || u.includes("HIGH")) return "bg-orange-500/20 text-orange-400 border-orange-500/30";
-  if (u.includes("MEDIO") || u.includes("MED")) return "bg-yellow-500/20 text-yellow-400 border-yellow-500/30";
-  return "bg-green-500/20 text-green-400 border-green-500/30";
-};
+  if (u.includes("CRÍT") || u.includes("CRIT"))
+    return { background: "rgba(255,68,68,0.12)", color: "#FF6B6B", border: "1px solid rgba(255,68,68,0.25)" };
+  if (u.includes("ALTO") || u.includes("HIGH"))
+    return { background: "rgba(255,140,0,0.12)", color: "#FF8C00", border: "1px solid rgba(255,140,0,0.25)" };
+  if (u.includes("MEDIO") || u.includes("MED"))
+    return { background: "rgba(255,184,0,0.12)", color: "#FFB800", border: "1px solid rgba(255,184,0,0.25)" };
+  return { background: "rgba(34,197,94,0.12)", color: "#22C55E", border: "1px solid rgba(34,197,94,0.25)" };
+}
 
 const URGENCIAS = ["Todos", "CRÍTICO", "ALTO", "MEDIO", "BAJO"];
 
 export default function IncidenciasTable({ data }: { data: Incidencia[] }) {
-  const [search, setSearch] = useState("");
-  const [filtroUrgencia, setFiltroUrgencia] = useState("Todos");
+  const [search, setSearch]         = useState("");
+  const [filtroUrgencia, setFiltro] = useState("Todos");
 
-  const filtrados = useMemo(() => {
-    return data.filter((row) => {
-      const matchSearch =
-        search === "" ||
-        row.producto.toLowerCase().includes(search.toLowerCase()) ||
-        row.proveedor.toLowerCase().includes(search.toLowerCase());
-      const matchUrgencia =
-        filtroUrgencia === "Todos" ||
-        row.urgencia.toUpperCase().includes(filtroUrgencia.replace("CRÍTICO", "CRÍT").replace("CRÍTICO", "CRIT"));
-      return matchSearch && matchUrgencia;
-    });
-  }, [data, search, filtroUrgencia]);
+  const filtrados = useMemo(() => data.filter((row) => {
+    const matchSearch =
+      search === "" ||
+      row.producto.toLowerCase().includes(search.toLowerCase()) ||
+      row.proveedor.toLowerCase().includes(search.toLowerCase());
+    const matchUrgencia =
+      filtroUrgencia === "Todos" ||
+      row.urgencia.toUpperCase().includes(filtroUrgencia.replace("CRÍTICO", "CRÍT").replace("CRÍTICO", "CRIT"));
+    return matchSearch && matchUrgencia;
+  }), [data, search, filtroUrgencia]);
 
   if (!data.length) {
-    return <p className="text-gray-500 text-sm text-center py-8">Sin incidencias registradas.</p>;
+    return <p style={{ color: "#555", textAlign: "center", padding: "32px 0", fontSize: "14px" }}>Sin incidencias registradas.</p>;
   }
 
   return (
-    <div className="space-y-3">
-      {/* Controles */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <input
-          type="text"
-          placeholder="Buscar por producto o proveedor..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition-colors"
-        />
-        <div className="flex gap-2 flex-wrap">
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      {/* Controls */}
+      <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+        {/* Search */}
+        <div style={{ flex: 1, minWidth: "240px", position: "relative" }}>
+          <svg
+            width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="#555" strokeWidth="2"
+            style={{ position: "absolute", left: "16px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input
+            className="input-lemon"
+            placeholder="Buscar por producto o proveedor..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        {/* Filters */}
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           {URGENCIAS.map((u) => (
             <button
               key={u}
-              onClick={() => setFiltroUrgencia(u)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
-                filtroUrgencia === u
-                  ? "bg-indigo-600 border-indigo-500 text-white"
-                  : "bg-gray-800 border-gray-700 text-gray-400 hover:text-white"
-              }`}
+              onClick={() => setFiltro(u)}
+              className={`filter-pill${filtroUrgencia === u ? " on" : ""}`}
             >
               {u}
             </button>
@@ -69,41 +76,52 @@ export default function IncidenciasTable({ data }: { data: Incidencia[] }) {
         </div>
       </div>
 
-      {/* Tabla */}
+      {/* Table */}
       {filtrados.length === 0 ? (
-        <p className="text-gray-500 text-sm text-center py-8">Sin resultados para los filtros aplicados.</p>
+        <p style={{ color: "#555", textAlign: "center", padding: "32px 0", fontSize: "14px" }}>Sin resultados.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-800">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-800/60 text-gray-400 uppercase text-xs tracking-wider">
-              <tr>
-                {["#", "Producto", "Proveedor", "Cantidad", "Urgencia", "Fecha"].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-800">
-              {filtrados.map((row) => (
-                <tr key={row.id} className="hover:bg-gray-800/40 transition-colors">
-                  <td className="px-4 py-3 text-gray-500">{row.id}</td>
-                  <td className="px-4 py-3 font-medium text-white">{row.producto}</td>
-                  <td className="px-4 py-3 text-gray-300">{row.proveedor}</td>
-                  <td className="px-4 py-3 text-gray-300">{row.cantidad} uds</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full border text-xs font-medium ${urgenciaBadge(row.urgencia)}`}>
-                      {row.urgencia}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-gray-400">
-                    {new Date(row.created_at).toLocaleDateString("es-PE", {
-                      day: "2-digit", month: "short", year: "numeric",
-                    })}
-                  </td>
+        <div className="card" style={{ overflow: "hidden", padding: 0 }}>
+          <div style={{ overflowX: "auto" }}>
+            <table className="lemon-table">
+              <thead>
+                <tr>
+                  {["#", "Producto", "Proveedor", "Cantidad", "Urgencia", "Fecha"].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="px-4 py-2 bg-gray-900 border-t border-gray-800 text-xs text-gray-500">
+              </thead>
+              <tbody>
+                {filtrados.map((row) => (
+                  <tr key={row.id}>
+                    <td style={{ color: "#444", fontWeight: 500 }}>{row.id}</td>
+                    <td style={{ fontWeight: 700, color: "#fff" }}>{row.producto}</td>
+                    <td style={{ color: "#888" }}>{row.proveedor}</td>
+                    <td style={{ color: "#888", fontVariantNumeric: "tabular-nums" }}>{row.cantidad} uds</td>
+                    <td>
+                      <span style={{
+                        ...urgenciaStyle(row.urgencia),
+                        padding: "4px 12px", borderRadius: "999px",
+                        fontSize: "11px", fontWeight: 700,
+                        letterSpacing: "0.04em", display: "inline-block",
+                      }}>
+                        {row.urgencia}
+                      </span>
+                    </td>
+                    <td style={{ color: "#555", fontSize: "13px" }}>
+                      {new Date(row.created_at).toLocaleDateString("es-PE", {
+                        day: "2-digit", month: "short", year: "numeric",
+                      })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{
+            padding: "12px 20px",
+            borderTop: "1px solid rgba(255,255,255,0.05)",
+            fontSize: "12px", color: "#444", fontWeight: 500,
+          }}>
             {filtrados.length} de {data.length} registros
           </div>
         </div>

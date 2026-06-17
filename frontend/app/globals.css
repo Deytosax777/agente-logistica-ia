@@ -1,3 +1,218 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+/* ── Reset & base ─────────────────────────────────────────── */
+*, *::before, *::after {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #0A0A0A;
+  color: #FFFFFF;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(200,255,0,0.3); border-radius: 99px; }
+
+/* ── CSS tokens ───────────────────────────────────────────── */
+:root {
+  --lime:     #C8FF00;
+  --lime-dim: rgba(200,255,0,0.12);
+  --lime-border: rgba(200,255,0,0.3);
+  --card:     #141414;
+  --card-2:   #1A1A1A;
+  --border:   rgba(255,255,255,0.08);
+  --text-2:   #888888;
+  --text-3:   #444444;
+}
+
+/* ── Keyframes ───────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes limePulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(200,255,0,0); }
+  50%      { box-shadow: 0 0 28px 4px rgba(200,255,0,0.18); }
+}
+@keyframes spinRound { to { transform: rotate(360deg); } }
+@keyframes cursorBlink { 0%,100% { opacity:1; } 50% { opacity:0; } }
+
+/* ── Utility animations ──────────────────────────────────── */
+.anim-up  { animation: fadeUp 0.5s cubic-bezier(0.22,1,0.36,1) both; }
+.anim-in  { animation: fadeIn 0.4s ease both; }
+.anim-glow{ animation: limePulse 2.5s ease-in-out infinite; }
+.anim-spin{ animation: spinRound 0.85s linear infinite; }
+.anim-cursor{ animation: cursorBlink 1s step-end infinite; }
+
+.d1{animation-delay:.06s} .d2{animation-delay:.12s}
+.d3{animation-delay:.18s} .d4{animation-delay:.24s}
+.d5{animation-delay:.30s}
+
+/* ── Lime accent text ────────────────────────────────────── */
+.lime { color: var(--lime); }
+
+/* ── Pill / badge ────────────────────────────────────────── */
+.pill-lime {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--lime-dim);
+  border: 1px solid var(--lime-border);
+  color: var(--lime);
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 5px 14px; border-radius: 999px;
+}
+
+/* ── Card ────────────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.card:hover {
+  border-color: rgba(200,255,0,0.25);
+  box-shadow: 0 0 40px rgba(200,255,0,0.06), 0 4px 32px rgba(0,0,0,0.6);
+}
+
+/* ── Primary CTA button (pill, lime bg) ──────────────────── */
+.btn-lime {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--lime);
+  color: #000000;
+  font-weight: 800; font-size: 14px;
+  padding: 11px 24px; border-radius: 999px; border: none;
+  cursor: pointer; white-space: nowrap;
+  transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+  box-shadow: 0 0 24px rgba(200,255,0,0.3);
+}
+.btn-lime:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 36px rgba(200,255,0,0.45);
+  filter: brightness(1.05);
+}
+.btn-lime:active:not(:disabled) { transform: translateY(0); }
+.btn-lime:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ── Secondary ghost button (pill, dark) ─────────────────── */
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--card-2);
+  color: #cccccc;
+  font-weight: 600; font-size: 14px;
+  padding: 10px 20px; border-radius: 999px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-ghost:hover { border-color: rgba(255,255,255,0.2); color: #fff; }
+
+/* ── Input ───────────────────────────────────────────────── */
+.input-lemon {
+  -webkit-appearance: none; appearance: none;
+  background: var(--card) !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  border-radius: 999px !important;
+  color: #ffffff !important;
+  font-size: 14px; font-weight: 400;
+  padding: 12px 20px 12px 44px !important;
+  outline: none; width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-lemon::placeholder { color: #555555; }
+.input-lemon:focus {
+  border-color: rgba(200,255,0,0.4) !important;
+  box-shadow: 0 0 0 3px rgba(200,255,0,0.08) !important;
+}
+
+/* ── Filter button ───────────────────────────────────────── */
+.filter-pill {
+  padding: 8px 18px; border-radius: 999px;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(255,255,255,0.09);
+  background: var(--card);
+  color: #666666;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-pill:hover  { color: #dddddd; border-color: rgba(255,255,255,0.2); }
+.filter-pill.on {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #000000;
+  box-shadow: 0 0 16px rgba(200,255,0,0.3);
+}
+
+/* ── Table ───────────────────────────────────────────────── */
+.lemon-table { width: 100%; border-collapse: collapse; }
+.lemon-table thead th {
+  color: #444444; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 14px 20px; text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.lemon-table tbody tr {
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: background 0.15s;
+}
+.lemon-table tbody tr:hover { background: rgba(255,255,255,0.025); }
+.lemon-table tbody td { padding: 16px 20px; }
+
+/* ── Section headings ────────────────────────────────────── */
+.page-label {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--lime); margin-bottom: 10px;
+}
+.page-title {
+  font-size: clamp(36px, 5vw, 52px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: #ffffff;
+}
+.page-sub {
+  font-size: 15px; color: #666666; margin-top: 8px; font-weight: 400;
+}
+
+/* ── Stat number ─────────────────────────────────────────── */
+.stat-num {
+  font-size: 52px; font-weight: 900;
+  letter-spacing: -0.05em; line-height: 1;
+  color: #ffffff;
+}
+.stat-label {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: #444444;
+}
+
+/* ── Navbar active link ──────────────────────────────────── */
+.nav-active {
+  background: var(--lime) !important;
+  color: #000000 !important;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 8px 18px;
+}
+.nav-link {
+  font-size: 14px; font-weight: 500; color: #888888;
+  padding: 8px 14px; border-radius: 999px;
+  transition: color 0.2s;
+}
+.nav-link:hover { color: #ffffff; }

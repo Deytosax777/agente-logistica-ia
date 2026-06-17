@@ -32,7 +32,7 @@ def redactar_correo_mitigacion_proveedor(proveedor: str, producto: str, motivo: 
 @tool
 def clasificar_nivel_alerta(porcentaje_faltante: str, impacto_produccion: str) -> str:
     """Clasifica el nivel de alerta de una incidencia según el porcentaje faltante y su impacto en producción."""
-    pct = int(porcentaje_faltante)
+    pct = int(float(porcentaje_faltante))
     if pct >= 50 or any(p in impacto_produccion.lower() for p in ["crítico", "paraliza", "detiene", "frena"]):
         nivel = "CRÍTICO"
         accion = "Escalar a gerencia de operaciones de inmediato."

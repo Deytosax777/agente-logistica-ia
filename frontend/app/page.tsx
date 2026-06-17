@@ -27,28 +27,45 @@ export default async function DashboardPage() {
   const [stats, incidencias] = await Promise.all([getStats(), getIncidencias()]);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Dashboard Operativo</h1>
-        <p className="text-gray-400 text-sm mt-1">Resumen en tiempo real de incidencias logísticas.</p>
+    <div style={{ display: "flex", flexDirection: "column", gap: "56px" }}>
+
+      {/* Header */}
+      <div className="anim-up">
+        <div className="pill-lime" style={{ marginBottom: "16px" }}>
+          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#C8FF00", display: "inline-block" }} />
+          Panel de Control
+        </div>
+        <h1 className="page-title">Dashboard Operativo</h1>
+        <p className="page-sub">Resumen en tiempo real de incidencias logísticas.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard title="Total Incidencias" value={stats.total} icon="📋" color="border-gray-700" />
-        <StatsCard title="Críticas" value={stats.criticas} icon="🚨" color="border-red-500/40" />
-        <StatsCard title="Esta Semana" value={stats.esta_semana} icon="📅" color="border-indigo-500/40" />
-        <StatsCard title="Proveedores Afectados" value={stats.proveedores_afectados} icon="🏭" color="border-yellow-500/40" />
+      {/* Stats grid */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px,1fr))", gap: "16px" }}>
+        <div className="d1"><StatsCard title="Total Incidencias"     value={stats.total}                 icon="📋" color="" /></div>
+        <div className="d2"><StatsCard title="Críticas"              value={stats.criticas}              icon="🚨" color="" /></div>
+        <div className="d3"><StatsCard title="Esta Semana"           value={stats.esta_semana}           icon="📅" color="" /></div>
+        <div className="d4"><StatsCard title="Proveedores Afectados" value={stats.proveedores_afectados} icon="🏭" color="" /></div>
       </div>
 
+      {/* Charts */}
       <Charts data={incidencias} />
 
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">Incidencias Recientes</h2>
+      {/* Table */}
+      <div className="anim-up">
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "20px", gap: "16px", flexWrap: "wrap" }}>
+          <div>
+            <h2 style={{ fontSize: "24px", fontWeight: 800, color: "#fff", letterSpacing: "-0.02em" }}>
+              Incidencias Recientes
+            </h2>
+            <p style={{ fontSize: "13px", color: "#555", marginTop: "4px" }}>
+              Filtra, busca y exporta el historial completo
+            </p>
+          </div>
           <ExportButton />
         </div>
         <IncidenciasTable data={incidencias} />
       </div>
+
     </div>
   );
 }

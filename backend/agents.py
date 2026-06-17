@@ -17,7 +17,7 @@ from backend.tools import (
 load_dotenv()
 
 llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
+    model="meta-llama/llama-4-scout-17b-16e-instruct",
     temperature=0.0,
     groq_api_key=os.getenv("GROQ_API_KEY")
 )
@@ -29,7 +29,7 @@ llm = ChatGroq(
 
 def _llamar_agente(system: str, reporte: str, herramienta) -> str:
     """Hace una sola llamada LLM para extraer parámetros y ejecutar la herramienta."""
-    llm_con_tool = llm.bind_tools([herramienta], tool_choice=herramienta.name)
+    llm_con_tool = llm.bind_tools([herramienta], tool_choice="required")
     response = llm_con_tool.invoke([
         SystemMessage(content=system),
         HumanMessage(content=reporte),
